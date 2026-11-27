@@ -45,6 +45,7 @@ A interface de usuário foi construída com React, Vite e a biblioteca de compon
 * Spring Boot 4 (WebMVC, Data JPA / Hibernate)
 * PostgreSQL 16 (containerizado via Docker Compose)
 * Maven
+* JUnit 5, Mockito & Spring MockMvc (testes automatizados)
 * Docker & Docker Compose
 
 **Front-end:**
@@ -120,3 +121,21 @@ npm run dev
 ```
 
 O dashboard ficará disponível em `http://localhost:5173`.
+
+---
+
+## Testes Automatizados
+
+O back-end conta com uma suíte de 37 testes unitários e de camada web executados de forma isolada, sem depender de PostgreSQL, Docker, Prometheus ou instâncias do `faas-agent` em execução:
+
+```bash
+cd backend
+./mvnw test
+```
+
+Cobertura da suíte:
+* **Serviços (`@ExtendWith(MockitoExtension.class)`):**
+  * `FaasAgentServiceTest`: deploy e mapeamento de status (`IDLE`, `EXECUTING`, `STOPPED`), uso de `gatewayPort` e `hostLoopbackAlias`, remoção idempotente (`404` / `409`), sincronização de instâncias (`MISSING`) e coleta incremental de logs (`?afterId=...`).
+  * `PrometheusServiceTest`: coleta de CPU/RAM via host próprio (com normalização de esquema `http://`) ou associado por `prometheusHostId`, reescrita de loopback, *fallback* entre candidatos de instância e tratamento de erros.
+* **Controllers (`MockMvc` standalone + `GlobalExceptionHandler`):**
+  * `DeviceControllerTest`, `FunctionControllerTest`, `FunctionInstanceControllerTest` e `ExecutionLogControllerTest`: rotas REST, validações de atributos, conflitos de unicidade, *soft delete*, status HTTP e respostas de erro padronizadas.
